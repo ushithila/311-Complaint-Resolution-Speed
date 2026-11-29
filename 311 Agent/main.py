@@ -5,9 +5,11 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from agent import Query, parse_question, answer_comparison
+from comparisons import DAY_TYPE_VALUES, MONTH_VALUES, TIME_OF_DAY_VALUES
 from predictor import predict_resolution_range, get_parser_categories, format_duration
 
 import re
+from datetime import datetime
 from functools import lru_cache
 
 GENERIC_WORDS = {
@@ -27,6 +29,9 @@ EXTRA_KEYWORDS = {
     "building", "tenant", "parking", "parked", "blocked", "driveway", "idling",
     "abandoned", "taxi", "bike", "vehicle", "car", "graffiti", "tree", "branch",
     "park", "smoke", "smoking", "drug", "homeless", "311",
+    "resolution", "resolve", "resolved", "slower", "faster", "compare", "comparison",
+    "month", "months", "week", "weeks", "day", "days", "year", "years",
+    "recent", "recently",
 }
 
 BOROUGH_WORDS = {"manhattan", "brooklyn", "queens", "bronx", "staten", "island"}
@@ -44,18 +49,36 @@ def _normalize(word: str) -> str:
 def get_311_keywords() -> frozenset[str]:
     categories = get_parser_categories()
     words: set[str] = set()
-    for field in ("complaint_type", "location_type"):
+    for field in ("complaint_type", "location_type", "agency", "open_data_channel_type"):
         for category in categories[field]:
             for w in _tokenize(category):
                 if w not in GENERIC_WORDS and len(w) > 2:
                     words.add(_normalize(w))
     words |= {_normalize(w) for w in EXTRA_KEYWORDS}
     words |= BOROUGH_WORDS
+    words |= set(TIME_OF_DAY_VALUES)
+    words |= set(DAY_TYPE_VALUES)
+    words |= set(MONTH_VALUES)
     return frozenset(words)
 
 def looks_like_complaint(question: str) -> bool:
     keywords = get_311_keywords()
     return any(_normalize(w) in keywords for w in _tokenize(question))
+
+DATE_TIME_TRIGGERS = [
+    "what day is it", "what day today", "what is the day", "day is today",
+    "what date is it", "what date today", "what is the date", "date is today",
+    "what time is it", "what time now", "what is the time", "time is it now",
+    "todays date", "current date", "current time",
+]
+
+def is_date_time_question(question: str) -> bool:
+    normalized = re.sub(r"[^a-z0-9 ]", "", question.lower())
+    return any(trigger in normalized for trigger in DATE_TIME_TRIGGERS)
+
+def answer_date_time_question() -> str:
+    now = datetime.now()
+    return f"Today is {now.strftime('%A, %B %-d, %Y')}, and the current time is {now.strftime('%-I:%M %p')}."
 
 app = FastAPI(
     title="NYC 311 Complaint Assistant AI",
@@ -238,10 +261,38 @@ def parse_complaint(request: ChatRequest):
     )
     return response
 
+def reprompt_for_pending_field(request: ChatRequest) -> tuple[str, list | None]:
+    """Reconstructs the message/options for whatever the user was already being asked,
+    so an interruption (like a date/time question) doesn't lose their place."""
+    if request.pending_field == "confirmation":
+        return get_confirmation_message(request.query), CONFIRM_OPTIONS
+    if request.pending_field == "open_data_channel_type":
+        return get_followup_message(request.pending_field), get_channel_options()
+    return get_followup_message(request.pending_field), None
+
+
 def handle_parse(request: ChatRequest) -> ChatResponse:
     question = request.question.strip()
     if not question:
         raise HTTPException(status_code=400, detail="Question cannot be empty.")
+
+    if is_date_time_question(question):
+        date_time_answer = answer_date_time_question()
+        if request.query is None:
+            return ChatResponse(
+                status="needs_clarification", query=Query(), missing_fields=[],
+                pending_field=None, message=date_time_answer,
+            )
+        reprompt, options = reprompt_for_pending_field(request)
+        return ChatResponse(
+            status="needs_clarification",
+            query=request.query,
+            missing_fields=get_missing_fields(request.query),
+            pending_field=request.pending_field,
+            message=f"{date_time_answer} {reprompt}",
+            options=options,
+            confirmed=request.confirmed,
+        )
 
     confirmed = request.confirmed
     corrected = False
@@ -260,6 +311,7 @@ def handle_parse(request: ChatRequest) -> ChatResponse:
 
         if query is None:
             raise reject_unrecognized(request.failed_attempts)
+
         comparison = answer_comparison(question)
         if comparison is not None:
             return ChatResponse(
@@ -271,16 +323,6 @@ def handle_parse(request: ChatRequest) -> ChatResponse:
                 breakdown=comparison["breakdown"],
             )
 
-        if not looks_like_complaint(question):
-            raise HTTPException(
-                status_code=422,
-                detail="I can only estimate NYC 311 complaints. Describe the issue and where it happened, e.g. 'Streetlight out on 31st Ave in Queens.'",
-            )
-        try:
-            query = parse_question(question)
-        except Exception:
-            logger.exception("Failed to parse NYC 311 question")
-            raise HTTPException(status_code=502, detail="The AI service failed to process your question.")
         confirmed = False
 
     # Follow-up messages

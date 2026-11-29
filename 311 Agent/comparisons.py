@@ -92,7 +92,7 @@ def compare_resolution_times(
         time_of_day: optional filter ("night", "morning", "afternoon", "evening"), omit to include all.
         day_type: optional filter ("weekday" or "weekend"), omit to include all.
         month: optional filter (calendar month name), omit to include all.
-        group_values: to compare specific named groups head-to-head (e.g. two agencies ot two boroughs)
+        group_values: to compare specific named groups head-to-head (e.g. two agencies or two boroughs)
         months_back: only include complaints from the most recent N months
         days_back: only include complaints from the most recent N days (use this
             instead of months_back for short windows, e.g. "the last 10 days")
