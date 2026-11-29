@@ -4,3 +4,5 @@ __pycache__/
 .venv/
 dataset/*.csv
 dataset/*.npz
+!dataset/sla_lookup.csv
+!dataset/cleaned_311.csv
