@@ -111,11 +111,6 @@ REQUIRED_FIELDS = [
     "open_data_channel_type",
 ]
 
-LLM_FALLBACK_AFTER = 1  # prior misses before we let the LLM decide
-HINT_AFTER = 2          # misses before we show chips
-
-# label = what the chip shows, value = what gets sent as the question.
-# Values are full phrases so they pass the keyword gate on their own.
 HINT_OPTIONS = [
     {"label": "Noise",            "value": "Loud music or noise from a neighbor"},
     {"label": "Heat / Hot water", "value": "No heat or hot water in my apartment building"},
@@ -127,6 +122,9 @@ HINT_OPTIONS = [
     {"label": "Graffiti",         "value": "Graffiti on a building"},
 ]
 
+LLM_FALLBACK_AFTER = 1
+HINT_AFTER = 2
+GIVE_UP_AFTER = 4
 
 def reject_unrecognized(failed_attempts: int) -> HTTPException:
     attempts = failed_attempts + 1
@@ -135,7 +133,16 @@ def reject_unrecognized(failed_attempts: int) -> HTTPException:
                    "happened, e.g. 'Streetlight out on 31st Ave in Queens.'",
         "failed_attempts": attempts,
     }
-    if attempts >= HINT_AFTER:
+    if attempts >= GIVE_UP_AFTER:
+        categories = sorted(
+            c for c in get_parser_categories()["complaint_type"] if c.upper() != "UNKNOWN"
+        )
+        detail["message"] = (
+            "I still can't match that to a complaint type I have data for, so it may "
+            "not be one I support. Pick the closest category below."
+        )
+        detail["options"] = [{"label": c, "value": c} for c in categories]
+    elif attempts >= HINT_AFTER:
         detail["message"] = (
             "I'm still not sure what the issue is. Pick a category below, or try "
             "something like 'Streetlight out on 31st Ave in Queens.'"
