@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field
 
 from agent import Query, parse_question, answer_comparison
 from comparisons import DAY_TYPE_VALUES, MONTH_VALUES, TIME_OF_DAY_VALUES
-from predictor import predict_resolution_range, get_parser_categories, format_duration
+from predictor import predict_resolution_range, get_parser_categories, format_duration, get_sla_hours
 
 import re
 from datetime import datetime
@@ -454,6 +454,31 @@ def predict_complaint(request: PredictionRequest):
 
     def strip_about(text):
         return text.removeprefix("about ")
+
+    if query.elapsed_hours is not None and query.elapsed_hours > median:
+        sla_hours = get_sla_hours(query.agency, query.complaint_type)
+        if sla_hours is not None:
+            estimate = (
+                f"Usually these complaints resolve within {format_duration(median)}. "
+                f"However, since you've been waiting longer than that, it should typically "
+                f"be resolved within the official SLA target of {format_duration(sla_hours)}."
+            )
+        else:
+            estimate = (
+                f"Usually these complaints resolve within {format_duration(median)}. "
+                f"However, since you've been waiting longer than that, it should typically "
+                f"be resolved within {format_duration(high)}."
+            )
+        return PredictionResponse(low=low, median=median, high=high, estimate=estimate)
+
+    if query.elapsed_hours is not None:
+        remaining = max(median - query.elapsed_hours, 0)
+        estimate = (
+            f"Usually these complaints resolve within {format_duration(median)}. Since you've "
+            f"already been waiting {format_duration(query.elapsed_hours)}, it should likely be "
+            f"resolved within about {strip_about(format_duration(remaining))} more."
+        )
+        return PredictionResponse(low=low, median=median, high=high, estimate=estimate)
 
     estimate = (
         f"{format_duration(median)} — most complaints like this resolve "

@@ -19,6 +19,7 @@ class Query(BaseModel):
     agency: str | None = None
     location_type: str | None = None
     open_data_channel_type: str | None = None
+    elapsed_hours: float | None = None
     #borough: Borough | None = None
     #incident_zip: str | None = None
     #complaint_detail: str | None = None
@@ -61,6 +62,10 @@ def parse_question(question: str, current_query: Query | None = None,) -> Query:
     If the message describes construction, plumbing, or building repair
     work, you MUST use "general construction/plumbing". Use "general" only
     when it does not describe that.
+    If the message describes water leaking inside a home or apartment, you
+    MUST use "water leak". Use "water system", "water maintenance", or
+    "water conservation" only for water issues NOT about a leak inside a
+    home (e.g. municipal water supply, hydrants, conservation requests).
     {json.dumps(categories["complaint_type"])}
 
     agency: ALWAYS infer the responsible NYC agency from the complaint_type,
@@ -78,10 +83,19 @@ def parse_question(question: str, current_query: Query | None = None,) -> Query:
     Do not guess based on the type of complaint alone.
     {json.dumps(categories["open_data_channel_type"])}
 
+    elapsed_hours: if the message indicates how long this problem has
+    already been going on or unresolved - whether or not it says a
+    complaint was formally filed before (e.g. "started 5 hours ago",
+    "it's been like this for 3 days", "since yesterday", "filed this a
+    week ago and still nothing") - convert that elapsed time to hours (a
+    week = 168, a day = 24, "since yesterday" = 24). Use null if the
+    message gives no indication of how long the problem has already
+    existed - most messages don't, so null is the common case.
+
     IMPORTANT:
     - Preserve existing values unless the user gives new information or a correction.
     - Never invent complaint_type or location_type. Use null if unknown.
-    - Return only the four schema fields.
+    - Return only the five schema fields.
     """
 
     response = client.models.generate_content(
@@ -124,7 +138,9 @@ def answer_comparison(question: str) -> dict | None:
     If complaint_type is about noise from people or activity (loud music,
     parties, shouting, barking dogs, equipment), you MUST use "noise - general",
     not "noise". If it's about construction, plumbing, or building repair work,
-    you MUST use "general construction/plumbing", not "general".
+    you MUST use "general construction/plumbing", not "general". If it's about
+    water leaking inside a home or apartment, you MUST use "water leak", not
+    "water system", "water maintenance", or "water conservation".
 
     USER MESSAGE:
     {question}

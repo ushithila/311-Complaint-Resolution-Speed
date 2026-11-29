@@ -21,6 +21,7 @@ ENCODER_PATH = os.path.join(REPO_ROOT, 'dataset', 'ordinal_encoder.joblib')
 MODEL_PATH = os.path.join(REPO_ROOT, 'model', 'lightgbm_model.pkl')
 MODEL_LOW_PATH = os.path.join(REPO_ROOT, 'model', 'model_low.pkl')
 MODEL_HIGH_PATH = os.path.join(REPO_ROOT, 'model', 'model_high.pkl')
+SLA_LOOKUP_PATH = os.path.join(REPO_ROOT, 'dataset', 'sla_lookup.csv')
 
 # Same order the model was trained on (feature_selection.ipynb / modeling.ipynb).
 CATEGORICAL_COLS = ['Problem (formerly Complaint Type)', 'Agency', 'Location Type', 'Open Data Channel Type', 'time_of_day']
@@ -47,6 +48,13 @@ for m, label in [(model, 'model'), (model_low, 'model_low'), (model_high, 'model
         )
 
 KNOWN_CATEGORIES = dict(zip(CATEGORICAL_COLS, encoder.categories_))
+
+sla_df = pd.read_csv(SLA_LOOKUP_PATH)
+SLA_LOOKUP = dict(zip(zip(sla_df['agency_code'], sla_df['final_problem']), sla_df['sla_hours']))
+
+
+def get_sla_hours(agency, complaint_type):
+    return SLA_LOOKUP.get((agency, complaint_type))
 
 def build_feature_row(query, now=None):
     """query: the agent's Query object (or anything with the same attributes)."""
@@ -132,8 +140,8 @@ def format_duration(hours):
         return f"about {pluralize_s(hrs, 'hour')}"
 
     days = round(hours / 24)
-    #less than a week
-    if days < 7:
+    #less than 2 weeks
+    if days < 14:
         return f"about {pluralize_s(days, 'day')}"
 
     weeks = round(hours / (24 * 7))
