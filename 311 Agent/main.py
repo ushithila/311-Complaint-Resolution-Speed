@@ -1,14 +1,19 @@
 import logging
 import json
+import re
+from datetime import datetime, timezone
+from functools import lru_cache
+
+from bson import ObjectId
+from bson.errors import InvalidId
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
+from pymongo.errors import DuplicateKeyError
 
 from agent import Query, parse_question, answer_comparison
+from db import users, conversations
 from predictor import predict_resolution_range, get_parser_categories, format_duration
-
-import re
-from functools import lru_cache
 
 GENERIC_WORDS = {
     "and", "the", "of", "for", "in", "on", "or", "with", "non", "other",
@@ -75,6 +80,125 @@ app.add_middleware(
 )
 
 logger = logging.getLogger(__name__)
+
+
+# ---------------------------------------------------------------------------
+# Accounts
+# ---------------------------------------------------------------------------
+
+class SignUpRequest(BaseModel):
+    username: str = Field(min_length=1, max_length=100)
+    email: str = Field(min_length=3, max_length=254)
+    password: str = Field(min_length=8, max_length=200)
+
+class LoginRequest(BaseModel):
+    email: str
+    password: str
+
+class UserResponse(BaseModel):
+    id: str
+    username: str
+    email: str
+
+@app.post("/api/signup", response_model=UserResponse, status_code=201)
+def signup(request: SignUpRequest):
+    email = request.email.strip().lower()
+    username = request.username.strip()
+    try:
+        result = users.insert_one({
+            "username": username,
+            "email": email,
+            "password": request.password,  # plain text for now
+        })
+    except DuplicateKeyError:
+        raise HTTPException(status_code=409, detail="An account with that email already exists.")
+    return UserResponse(id=str(result.inserted_id), username=username, email=email)
+
+@app.post("/api/login", response_model=UserResponse)
+def login(request: LoginRequest):
+    email = request.email.strip().lower()
+    user = users.find_one({"email": email})
+    if not user or user["password"] != request.password:
+        raise HTTPException(status_code=401, detail="Incorrect email or password.")
+    return UserResponse(id=str(user["_id"]), username=user["username"], email=user["email"])
+
+
+# ---------------------------------------------------------------------------
+# Conversation history
+# ---------------------------------------------------------------------------
+
+class ConversationSave(BaseModel):
+    title: str = Field(default="New prediction", max_length=200)
+    messages: list[dict] = []
+    state: dict | None = None
+
+def _oid(value: str) -> ObjectId:
+    try:
+        return ObjectId(value)
+    except InvalidId:
+        raise HTTPException(status_code=404, detail="Not found.")
+
+def _now():
+    return datetime.now(timezone.utc)
+
+@app.get("/api/users/{user_id}/conversations")
+def list_conversations(user_id: str):
+    docs = conversations.find(
+        {"user_id": user_id},
+        {"title": 1, "updated_at": 1},  # skip messages for the sidebar list
+    ).sort("updated_at", -1)
+    return [
+        {
+            "id": str(d["_id"]),
+            "title": d["title"],
+            # Mongo returns naive UTC datetimes; the "Z" tells the browser it's UTC
+            "updated_at": d["updated_at"].isoformat() + "Z",
+        }
+        for d in docs
+    ]
+
+@app.post("/api/users/{user_id}/conversations", status_code=201)
+def create_conversation(user_id: str, body: ConversationSave):
+    now = _now()
+    result = conversations.insert_one({
+        "user_id": user_id,
+        **body.model_dump(),
+        "created_at": now,
+        "updated_at": now,
+    })
+    return {"id": str(result.inserted_id)}
+
+@app.get("/api/users/{user_id}/conversations/{conv_id}")
+def get_conversation(user_id: str, conv_id: str):
+    doc = conversations.find_one({"_id": _oid(conv_id), "user_id": user_id})
+    if not doc:
+        raise HTTPException(status_code=404, detail="Conversation not found.")
+    return {
+        "id": str(doc["_id"]),
+        "title": doc["title"],
+        "messages": doc["messages"],
+        "state": doc.get("state"),
+    }
+
+@app.put("/api/users/{user_id}/conversations/{conv_id}")
+def save_conversation(user_id: str, conv_id: str, body: ConversationSave):
+    result = conversations.update_one(
+        {"_id": _oid(conv_id), "user_id": user_id},
+        {"$set": {**body.model_dump(), "updated_at": _now()}},
+    )
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Conversation not found.")
+    return {"ok": True}
+
+@app.delete("/api/users/{user_id}/conversations/{conv_id}")
+def delete_conversation(user_id: str, conv_id: str):
+    conversations.delete_one({"_id": _oid(conv_id), "user_id": user_id})
+    return {"ok": True}
+
+
+# ---------------------------------------------------------------------------
+# Chat / prediction
+# ---------------------------------------------------------------------------
 
 class ChatRequest(BaseModel):
     question: str = Field(min_length=1, max_length=5000)
@@ -223,7 +347,6 @@ def home():
     return {"message": "NYC 311 Complaint Assistant API is running"}
 
 @app.post("/api/parse", response_model=ChatResponse)
-
 def parse_complaint(request: ChatRequest):
     debug_print(
         "INCOMING",
@@ -267,6 +390,7 @@ def handle_parse(request: ChatRequest) -> ChatResponse:
 
         if query is None:
             raise reject_unrecognized(request.failed_attempts)
+
         comparison = answer_comparison(question)
         if comparison is not None:
             return ChatResponse(
@@ -278,16 +402,6 @@ def handle_parse(request: ChatRequest) -> ChatResponse:
                 breakdown=comparison["breakdown"],
             )
 
-        if not looks_like_complaint(question):
-            raise HTTPException(
-                status_code=422,
-                detail="I can only estimate NYC 311 complaints. Describe the issue and where it happened, e.g. 'Streetlight out on 31st Ave in Queens.'",
-            )
-        try:
-            query = parse_question(question)
-        except Exception:
-            logger.exception("Failed to parse NYC 311 question")
-            raise HTTPException(status_code=502, detail="The AI service failed to process your question.")
         confirmed = False
 
     # Follow-up messages

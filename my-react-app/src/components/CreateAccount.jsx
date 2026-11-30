@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Activity, ArrowRight, Bookmark, Database, Eye, EyeOff, Lock, Mail, MessageSquare, ShieldCheck, User } from "lucide-react";
 
+const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
+
 const FEATURES = [
   { icon: MessageSquare, title: "Start your conversations", text: "Get resolution estimates with the prediction assistant." },
   { icon: Bookmark, title: "Keep your predictions together", text: "Save resolution estimates and revisit your analysis." },
@@ -37,14 +39,28 @@ function CreateAccount({ onCreate, onSignIn }) {
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState({});
 
-  function submit(e) {
-    e.preventDefault();
-    const found = validate({ name, email, password });
-    setErrors(found);
-    if (Object.keys(found).length > 0) return;
-    // TODO: replace with a real sign-up call once the auth approach is chosen.
-    onCreate?.({ name: name.trim(), email: email.trim() });
+async function submit(e) {
+  e.preventDefault();
+  const found = validate({ name, email, password });
+  setErrors(found);
+  if (Object.keys(found).length > 0) return;
+
+  try {
+    const res = await fetch(`${API_URL}/api/signup`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username: name.trim(), email: email.trim(), password }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      setErrors({ form: typeof data.detail === "string" ? data.detail : "Could not create your account." });
+      return;
+    }
+    onCreate?.(data); // { username, email }
+  } catch {
+    setErrors({ form: "Could not reach the server. Try again." });
   }
+}
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-surface">
@@ -147,6 +163,7 @@ function CreateAccount({ onCreate, onSignIn }) {
               <p className="mt-2 text-xs text-slate-500">Use at least 8 characters, including a number.</p>
             </div>
 
+            {errors.form && <p role="alert" className="text-sm text-red-600">{errors.form}</p>}
             <button type="submit" className="flex w-full items-center justify-center gap-2 rounded-lg bg-brand py-2.5 text-sm font-semibold text-white">
               Create account <ArrowRight size={16} />
             </button>
