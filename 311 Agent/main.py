@@ -9,7 +9,7 @@ from comparisons import DAY_TYPE_VALUES, MONTH_VALUES, TIME_OF_DAY_VALUES
 from predictor import predict_resolution_range, get_parser_categories, format_duration, get_sla_hours
 
 import re
-from datetime import datetime
+from datetime import datetime, timedelta
 from functools import lru_cache
 
 GENERIC_WORDS = {
@@ -444,7 +444,12 @@ def predict_complaint(request: PredictionRequest):
         )
 
     try:
-        low, median, high = predict_resolution_range(query)
+        now = (
+            datetime.now() - timedelta(hours=query.elapsed_hours)
+            if query.elapsed_hours is not None
+            else None
+        )
+        low, median, high = predict_resolution_range(query, now=now)
     except Exception:
         logger.exception("Failed to predict resolution time")
         raise HTTPException(
@@ -457,7 +462,13 @@ def predict_complaint(request: PredictionRequest):
 
     if query.elapsed_hours is not None and query.elapsed_hours > median:
         sla_hours = get_sla_hours(query.agency, query.complaint_type)
-        if sla_hours is not None:
+        if sla_hours is not None and query.elapsed_hours > sla_hours:
+            estimate = (
+                f"Usually these complaints resolve within {format_duration(median)}. "
+                f"You've already been waiting longer than the official SLA target of "
+                f"{format_duration(sla_hours)}, so this complaint is overdue."
+            )
+        elif sla_hours is not None:
             estimate = (
                 f"Usually these complaints resolve within {format_duration(median)}. "
                 f"However, since you've been waiting longer than that, it should typically "
