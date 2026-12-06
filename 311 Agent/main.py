@@ -253,7 +253,7 @@ def get_channel_options() -> list[str]:
 def get_followup_message(field: str) -> str:
     return {
         "complaint_type": "What type of 311 issue are you reporting?",
-        "location_type": "Where did the issue occur?",
+        "location_type": "Where did the issue occur? (e.g. an apartment building, house, street/sidewalk, park, or business)",
         "open_data_channel_type": "How was the 311 complaint submitted? Was it through, phone, mobile, email, or other?",
     }[field]
 
