@@ -2,7 +2,7 @@ import { ChevronDown } from "lucide-react";
 
 const NAV = ["Prediction chat", "Model insights", "Data sources"];
 
-function Header( { signedIn, onSignIn, activeTab = "Prediction chat", initials = "JD" } ) {
+function Header( { signedIn, onSignIn, activeTab = "Prediction chat", onTabChange, initials = "JD" } ) {
     return (
         <header className="flex items-center justify-between bg-navy px-6 py-3 text-white">
             <div className="flex items-center gap-3">
@@ -17,6 +17,7 @@ function Header( { signedIn, onSignIn, activeTab = "Prediction chat", initials =
                 {NAV.map((tab) => (
                 <button
                     key={tab}
+                    onClick={() => onTabChange?.(tab)}
                     aria-current={tab === activeTab ? "page" : undefined}
                     className={tab === activeTab ? "font-semibold text-white" : "text-blue-200 hover:text-white"}
                 >

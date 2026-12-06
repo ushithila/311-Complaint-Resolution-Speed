@@ -3,9 +3,12 @@ import ChatPanel from './components/chat/ChatPanel'
 import Sidebar from './components/Sidebar'
 import Header from './components/Header'
 import SignIn from './components/SignIn'
+import ModelInsights from './components/ModelInsights'
+import DataSources from './components/DataSources'
 import { sendMessage, getPrediction } from './api'
 
 function App() {
+  const [activeTab, setActiveTab] = useState('Prediction chat')
   const [messages, setMessages] = useState([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
@@ -90,9 +93,18 @@ function App() {
 
 return (
     <div className="flex h-screen flex-col">
-      <Header signedIn={user && !user.guest} onSignIn={() => setUser(null)} />
+      <Header
+        signedIn={user && !user.guest}
+        onSignIn={() => setUser(null)}
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
+      />
       {user === null ? (
         <SignIn onSignIn={setUser} onGuest={() => setUser({ guest: true })} />
+      ) : activeTab === 'Model insights' ? (
+        <ModelInsights />
+      ) : activeTab === 'Data sources' ? (
+        <DataSources />
       ) : (
         <main className="flex min-h-0 flex-1">
           <Sidebar />
