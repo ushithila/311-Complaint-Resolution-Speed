@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { ArrowRight, Bookmark, Activity, Database, Eye, EyeOff, Lock, Mail, MessageSquare, ShieldCheck, User } from "lucide-react";
 
+const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
+
 const FEATURES = [
   { icon: MessageSquare, title: "Continue your conversations", text: "Pick up where you left off with the prediction assistant." },
   { icon: Bookmark, title: "Keep your predictions together", text: "Save resolution estimates and revisit your analysis." },
@@ -28,16 +30,30 @@ function SignIn({ onSignIn, onGuest, onCreateAccount }) {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
 
-  function submit(e) {
-    e.preventDefault();
-    if (!email.trim() || !password) {
-      setError("Enter your email and password.");
+async function submit(e) {
+  e.preventDefault();
+  if (!email.trim() || !password) {
+    setError("Enter your email and password.");
+    return;
+  }
+  setError("");
+
+  try {
+    const res = await fetch(`${API_URL}/api/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: email.trim(), password }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      setError(typeof data.detail === "string" ? data.detail : "Could not sign in.");
       return;
     }
-    setError("");
-    // TODO: replace with a real auth call once the sign-in approach is chosen.
-    onSignIn?.({ email: email.trim(), remember });
+    onSignIn?.({ ...data, remember }); // { username, email, remember }
+  } catch {
+    setError("Could not reach the server. Try again.");
   }
+}
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-surface">

@@ -6,14 +6,14 @@ function SideBar( { conversations = [], activeId, onSelect, onNew } ){
   // conversation items render here once we have data, pass conversations from app.jsx to here
 
   const [query, setQuery] = useState("");
-  const [selectedId, setSelectedId] = useState(activeId ?? conversations[0]?.id);
+  //const [selectedId, setSelectedId] = useState(activeId ?? conversations[0]?.id);
 
   const visible = conversations.filter((c) => c.title.toLowerCase().includes(query.trim().toLowerCase()));
 
-  function select(id) {
-    setSelectedId(id);
-    onSelect?.(id);
-  }
+  //function select(id) {
+  //  setSelectedId(id);
+  //  onSelect?.(id);
+  //}
 
   return ( 
     <aside className="hidden w-60 shrink-0 flex-col border-r border-slate-200 bg-white md:flex">
@@ -40,7 +40,7 @@ function SideBar( { conversations = [], activeId, onSelect, onNew } ){
         ) : (
           <ul className="space-y-2">
             {visible.map((c) => (
-              <ConversationItem key={c.id} {...c} active={c.id === selectedId} onClick={() => select(c.id)} />
+              <ConversationItem key={c.id} {...c} active={c.id === activeId} onClick={() => onSelect?.(c.id)} />
             ))}
           </ul>
         )}
