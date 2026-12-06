@@ -1,11 +1,9 @@
-import { ArrowUp, MapPin, Paperclip } from "lucide-react";
+import { ArrowUp } from "lucide-react";
 
 function InputBar( { value, onChange, onSend, disabled } ){
     return (
         <div className="mt-auto border-t border-slate-200 p-4">
             <div className="flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 focus-within:border-brand">
-                <button aria-label="Attach a photo" className="text-slate-500"><Paperclip size={16} /></button>
-                <button aria-label="Add a location" className="text-slate-500"><MapPin size={16} /></button>
                 <input
                 value={value}
                 onChange={(e) => onChange(e.target.value)}
@@ -22,7 +20,7 @@ function InputBar( { value, onChange, onSend, disabled } ){
                 <ArrowUp size={16} />
                 </button>
             </div>
-            <p className="mt-1 text-xs text-slate-500">Enter to send · Attach a photo or location to improve the prediction</p>
+            <p className="mt-1 text-xs text-slate-500">Enter to send</p>
         </div>
     )
 }
