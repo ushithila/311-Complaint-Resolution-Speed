@@ -143,7 +143,6 @@ async function submit(e) {
                 <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="accent-brand" />
                 Remember me
               </label>
-              <button type="button" className="font-medium text-brand hover:underline">Forgot password?</button>
             </div>
 
             {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
