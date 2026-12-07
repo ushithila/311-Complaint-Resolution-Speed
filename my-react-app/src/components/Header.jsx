@@ -1,8 +1,10 @@
+import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 
 const NAV = ["Prediction chat", "Model insights", "Data sources"];
 
-function Header( { signedIn, onSignIn, activeTab = "Prediction chat", onTabChange, initials = "JD" } ) {
+function Header( { signedIn, onSignIn, onSignOut, name, activeTab = "Prediction chat", onTabChange, initials = "JD" } ) {
+    const [menuOpen, setMenuOpen] = useState(false);
     return (
         <header className="flex items-center justify-between bg-navy px-6 py-3 text-white">
             <div className="flex items-center gap-3">
@@ -30,10 +32,30 @@ function Header( { signedIn, onSignIn, activeTab = "Prediction chat", onTabChang
                 </span>
 
                 {signedIn ? (
-                <button aria-label="Account menu" className="flex items-center gap-1">
-                    <span className="grid h-8 w-8 place-items-center rounded-full bg-cyan-500 text-xs font-semibold">{initials}</span>
-                    <ChevronDown size={14} />
-                </button>
+                <div className="relative">
+                    <button
+                        aria-label="Account menu"
+                        onClick={() => setMenuOpen((o) => !o)}
+                        className="flex items-center gap-1"
+                    >
+                        <span className="grid h-8 w-8 place-items-center rounded-full bg-cyan-500 text-xs font-semibold">{initials}</span>
+                        <ChevronDown size={14} />
+                    </button>
+                    {menuOpen && (
+                        <div className="absolute right-0 top-full z-10 mt-2 w-44 rounded-md border border-slate-200 bg-white py-2 text-sm text-slate-700 shadow-lg">
+                            {name && <p className="truncate px-4 py-1 font-medium text-slate-800">{name}</p>}
+                            <button
+                                onClick={() => {
+                                    setMenuOpen(false);
+                                    onSignOut?.();
+                                }}
+                                className="w-full px-4 py-1.5 text-left hover:bg-slate-50"
+                            >
+                                Sign out
+                            </button>
+                        </div>
+                    )}
+                </div>
                 ) : (
                 <button onClick={onSignIn} className="rounded-md bg-brand px-4 py-1.5 font-medium text-white hover: cursor-pointer">
                     Sign in

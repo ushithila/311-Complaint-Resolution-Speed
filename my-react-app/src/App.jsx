@@ -149,6 +149,11 @@ function App() {
         return
       }
 
+      if (result.status === "comparison") {
+        setMessages((m) => [...m, { role: "assistant", text: result.message }])
+        return
+      }
+
       if (result.status === "ready") {
         const prediction = await getPrediction(result.query)
         if (version !== chatVersion.current) return
@@ -190,6 +195,13 @@ function App() {
       <Header
         signedIn={user && !user.guest}
         onSignIn={() => setUser(null)}
+        onSignOut={() => setUser(null)}
+        name={user?.username}
+        initials={
+          user?.username
+            ? user.username.trim().split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase()
+            : undefined
+        }
         activeTab={activeTab}
         onTabChange={setActiveTab}
       />

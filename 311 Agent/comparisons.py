@@ -152,6 +152,10 @@ def compare_resolution_times(
     }
 
 
+def format_group_name(group_by: str, name: str) -> str:
+    return name.upper() if group_by == 'agency' else name.title()
+
+
 def format_comparison_message(result: dict) -> str:
     results = result['results']
     if not results:
@@ -159,11 +163,21 @@ def format_comparison_message(result: dict) -> str:
 
     headline = [r for r in results if r['group'] not in NON_HEADLINE_VALUES] or results
     fastest, slowest = headline[0], headline[-1]
+    group_by = result['group_by']
 
     if fastest['group'] == slowest['group']:
-        return f"{fastest['group'].title()} resolves in {format_duration(fastest['median_hours'])}."
+        return f"{format_group_name(group_by, fastest['group'])} resolves in {format_duration(fastest['median_hours'])}."
+
+    fastest_duration = format_duration(fastest['median_hours'])
+    slowest_duration = format_duration(slowest['median_hours'])
+
+    if fastest_duration == slowest_duration:
+        return (
+            f"{format_group_name(group_by, fastest['group'])} and {format_group_name(group_by, slowest['group'])} "
+            f"resolve in about the same time, close to {fastest_duration.removeprefix('about ')}."
+        )
 
     return (
-        f"{fastest['group'].title()} resolves fastest at {format_duration(fastest['median_hours'])}, "
-        f"while {slowest['group'].title()} is slowest at {format_duration(slowest['median_hours'])}."
+        f"{format_group_name(group_by, fastest['group'])} resolves fastest at {format_duration(fastest['median_hours'])}, "
+        f"while {format_group_name(group_by, slowest['group'])} is slowest at {format_duration(slowest['median_hours'])}."
     )

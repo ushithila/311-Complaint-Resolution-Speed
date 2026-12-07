@@ -66,6 +66,10 @@ def parse_question(question: str, current_query: Query | None = None,) -> Query:
     MUST use "water leak". Use "water system", "water maintenance", or
     "water conservation" only for water issues NOT about a leak inside a
     home (e.g. municipal water supply, hydrants, conservation requests).
+    If the message describes a streetlight that is out, flickering, or
+    damaged, you MUST use "street light condition". Use "street condition"
+    only for the street's physical surface or roadway (e.g. potholes,
+    cracks, debris), not for lighting.
     {json.dumps(categories["complaint_type"])}
 
     agency: ALWAYS infer the responsible NYC agency from the complaint_type,
@@ -140,7 +144,9 @@ def answer_comparison(question: str) -> dict | None:
     not "noise". If it's about construction, plumbing, or building repair work,
     you MUST use "general construction/plumbing", not "general". If it's about
     water leaking inside a home or apartment, you MUST use "water leak", not
-    "water system", "water maintenance", or "water conservation".
+    "water system", "water maintenance", or "water conservation". If it's
+    about a streetlight that is out, flickering, or damaged, you MUST use
+    "street light condition", not "street condition".
 
     USER MESSAGE:
     {question}

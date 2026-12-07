@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+html {
+  font-size: 115%;
+}
+
 @theme {
   --color-navy: #0b2f5b;
   --color-brand: #0b63b6;

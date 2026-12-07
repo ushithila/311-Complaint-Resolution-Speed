@@ -84,7 +84,7 @@ function ModelInsights() {
       <div className="space-y-10 px-12 py-10">
         <header className="space-y-1 text-center">
           <h1 className="text-2xl font-semibold text-navy">Model insights</h1>
-          <p className="text-sm text-slate-500">How the chat works, what it's based on, and how to get the best estimate.</p>
+          <p className="text-sm text-slate-500">How the chat works, what it's based on, and how to get the best estimate</p>
         </header>
 
         <Section title="How the chat works">
