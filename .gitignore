@@ -6,4 +6,4 @@ dataset/*.csv
 dataset/*.npz
 !dataset/sla_lookup.csv
 !dataset/cleaned_311.csv
-!nyc_311_sla.csv
+!dataset/nyc_311_sla.csv
