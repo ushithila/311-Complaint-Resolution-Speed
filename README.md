@@ -123,6 +123,15 @@ This project addresses that gap by building a machine learning model that predic
 └── requirements.txt      # Backend Python dependencies
 ```
 
+### Reproducing the model from scratch
+
+The trained model files (`model/*.pkl`) and processed datasets are already committed, so running the app does **not** require re-running any notebook. To regenerate or verify the modeling work itself, run the notebooks in `notebooks/` in this order — each one reads the previous one's output:
+
+1. **`downloading_initial_EDA.ipynb`** — initial exploration of the raw 311 dataset
+2. **`data_cleaning.ipynb`** — cleans the raw data → writes `dataset/cleaned_311.csv`
+3. **`feature_selection.ipynb`** — reads `cleaned_311.csv` → writes the train/val/test splits and `dataset/model_features.csv`
+4. **`modeling.ipynb`** — reads those splits → trains/tunes the baselines and final LightGBM models, saves the model files to `model/`, and writes `dataset/sla_lookup.csv`
+
 ---
 
 ## 📊 **Data Exploration**
