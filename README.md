@@ -14,7 +14,7 @@
 
 
 - Developed a machine learning model using `gradient-boosted trees (LightGBM): an MAE-trained median model plus two quantile-loss models (10th/90th percentile) for the low/high range` to address `predicting NYC 311 complaint resolution time`.
-- Achieved `a median error of 3.48 hours on held-out test data`, demonstrating `a meaningfully more accurate estimate than either a simple historical-median baseline (4.65h, validation) or the City's own official SLA targets (7.60h, validation)`.
+- Achieved `a median error of 3.48 hours on held-out test data`, demonstrating `a meaningfully more accurate estimate than either a simple historical-median baseline (4.27h) or the City's own official SLA targets (7.63h), both measured on that same test set`.
 - Implemented `an AI agent layer with tool-calling` to answer open-ended, comparative questions beyond single-point predictions.
 
 ---
@@ -159,13 +159,17 @@ To produce a range rather than a single number, three separate LightGBM models w
 
 ## 📈 **Results & Key Findings**
 
-Final model performance (the LightGBM row is on held-out test data — ~750,000 complaints the model never saw during training; the baseline rows below are validation-set results, not test):
+Final model performance, all measured on the same held-out test set (~750,000 complaints none of the models or baselines saw during training/tuning):
 
 | Model | MAE | Median AE | RMSE |
 |---|---|---|---|
-| Historical median by complaint type (baseline, validation) | 94.80h | 4.65h | 281.83h |
-| Official SLA target (baseline, validation) | 112.33h | 7.60h | 281.23h |
-| **LightGBM (final, test)** | **81.27h** | **3.48h** | **206.86h** |
+| Historical median by complaint type (baseline) | 118.37h | 4.27h | 391.24h |
+| Official SLA target (baseline) | 97.99h | 7.63h | 227.59h |
+| **LightGBM (final)** | **81.27h** | **3.48h** | **206.86h** |
+
+(Both baselines score somewhat worse here than they did during validation-based model selection — see `modeling.ipynb`'s final test-set evaluation section for the validation-vs-test comparison.)
+
+The 10th–90th percentile range (the low/high estimate shown alongside the median) contains 83.3% of actual outcomes on the test set, above the targeted 80% coverage for that interval, with quantile crossing (low predicted above high) happening in only 0.05% of rows.
 
 The large gap between MAE and median AE reflects how skewed resolution times are — a small number of extreme outlier complaints inflate the mean-based metrics, while median AE better reflects the typical prediction's accuracy. On that typical-case measure, the model beats both the naive historical baseline and, notably, the City's own official service targets.
 

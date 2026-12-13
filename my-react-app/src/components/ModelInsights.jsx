@@ -164,6 +164,10 @@ function ModelInsights() {
             checked this on about 750,000 recent complaints (July 3 to September 20, 2026) that the model had
             never seen.
           </p>
+          <p>
+            That's less than half the error of just using the City's official target time instead, checked on
+            that same set of complaints.
+          </p>
         </Section>
 
         <Section title="How to ask for the most accurate estimate">
