@@ -4,9 +4,9 @@
 
 | Name               | GitHub Handle  | Contribution                                                             |
 |--------------------|----------------|--------------------------------------------------------------------------|
-| Angelina Kovalchuk | @angelinakoval | Data pipeline, feature engineering, resolution-time model                |
-| Calvin Lin         | @lincalvin76   | Agent design, tool-calling logic, question handling                      |
-| Shithila Urshi     | @ushithila     | Chat UI, system integration, reliability testing                         |
+| Angelina Kovalchuk | @angelinakoval | Data pipeline, feature engineering, resolution-time model; agent-layer features (comparison questions, elapsed-time/SLA logic); Model Insights & Data Sources pages |
+| Calvin Lin         | @lincalvin76   | Backend architecture (FastAPI), conversation flow logic, accounts & conversation history (MongoDB) |
+| Shithila Urshi     | @ushithila     | Chat UI, sign-in/account pages, layout and styling                       |
 
 ---
 
