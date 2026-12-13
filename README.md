@@ -19,21 +19,79 @@
 
 ---
 
+## ✨ **Features**
+
+- **Single-complaint prediction** — describe a 311 issue in plain language (what happened, where, how it was submitted) and get a low/typical/high resolution-time estimate.
+- **Elapsed-time awareness** — mention how long you've already been waiting (e.g. "filed this 3 days ago") and the estimate adjusts: remaining time if you're still within the typical window, the City's official SLA target if you've exceeded it, or a plain "this is overdue" if you've exceeded even that.
+- **Comparison questions** — ask things like "which borough is slowest for noise complaints?" or "is it slower on weekends?" and get a real answer computed from historical data, not the prediction model.
+- **Conversational clarification flow** — the chat asks follow-up questions for any missing details and confirms what it understood before predicting, rather than guessing silently.
+- **Accounts and saved history** — sign in (or continue as a guest) to have past conversations saved and revisited later.
+- **Model Insights & Data Sources pages** — in-app explanations of how the prediction works, how accurate it is, and exactly which public datasets it's built on.
+
+---
+
+## 💻 **System Requirements**
+
+- **Python** 3.10+ (developed/tested on 3.10.12)
+- **Node.js** 18+ and npm (developed/tested on Node 22, npm 10)
+- **MongoDB** running locally, or a connection string to a hosted instance (used to store user accounts and saved conversations)
+- **Git LFS** — the raw and cleaned datasets are tracked via Git LFS; run `git lfs install` once before cloning if you don't already have it set up
+- A **Gemini API key** (free tier is sufficient) — see setup below
+
+---
+
 ## 👩🏽‍💻 **Setup and Installation**
 
 ```bash
-# Clone the repository
+# 0. One-time, if you don't already have Git LFS set up
+git lfs install
+
+# 1. Clone the repository
 git clone https://github.com/ushithila/311-Complaint-Resolution-Speed.git
 cd 311-Complaint-Resolution-Speed
 
-# Install dependencies
+# 2. Backend: install Python dependencies
 pip install -r requirements.txt
 
-# Get a Gemini API Key
-https://ai.google.dev/gemini-api/docs (Documentation for getting the key)
-create a .env file and put GEMINI_API_KEY= whatever your api key is
+# 3. Get a Gemini API key
+# https://ai.google.dev/gemini-api/docs (documentation for getting a key)
+# Create a .env file inside "311 Agent/" with:
+#   GEMINI_API_KEY=your_key_here
+#   MONGODB_URI=mongodb://localhost:27017   (omit to use that same local default)
 
+# 4. Make sure MongoDB is reachable
+# e.g. via Docker, if you don't already have MongoDB installed:
+docker run -d --name mongodb -p 27017:27017 mongo:7
+
+# 5. Frontend: install JavaScript dependencies
+cd my-react-app
+npm install
+cd ..
 ```
+
+---
+
+## ▶️ **Running the Project**
+
+Run the backend and frontend in two separate terminals.
+
+```bash
+# Terminal 1 — backend (FastAPI)
+cd "311 Agent"
+uvicorn main:app --reload
+# → runs on http://127.0.0.1:8000
+```
+
+```bash
+# Terminal 2 — frontend (React/Vite)
+cd my-react-app
+npm run dev
+# → runs on http://localhost:5173
+```
+
+Open `http://localhost:5173` in a browser, sign in (or continue as a guest), and try a question such as:
+- *"There's no heat in my apartment building in Brooklyn."*
+- *"Which borough is slowest for noise complaints?"*
 
 ---
 
@@ -44,6 +102,26 @@ This project is focused on applying machine learning and agentic AI to a real-wo
 Every day, thousands of complaints are filed through New York City's 311 platform, covering issues ranging from illegal parking to apartment maintenance problems. While the City publishes service level agreements (SLAs) stating the maximum time agencies commit to for resolving each complaint type, these targets are static, generic, and don't reflect actual, location- or time-specific outcomes. Residents currently have no reliable way to know how long a complaint like theirs will realistically take.
 
 This project addresses that gap by building a machine learning model that predicts 311 complaint resolution time based on real historical data, and an AI agent that lets users ask open-ended questions about resolution patterns (e.g., comparing boroughs or complaint types) in natural language. The goal is to give residents realistic, data-grounded expectations, and to surface systemic disparities in city responsiveness that could be useful to researchers, journalists, and community stakeholders.
+
+---
+
+## 📂 **Repository Structure**
+
+```
+311-Complaint-Resolution-Speed/
+├── 311 Agent/          # FastAPI backend: chat flow, agent/parsing logic, prediction endpoint, auth + Mongo storage
+│   ├── main.py             # API routes, conversation flow, elapsed-time/SLA response logic
+│   ├── agent.py             # Gemini-based parsing (complaint details) and comparison-question handling
+│   ├── predictor.py         # Loads the trained models, builds features, runs predictions
+│   ├── comparisons.py        # Historical-data aggregation for comparison questions
+│   ├── preprocessing.py      # Cleans/normalizes raw user input into known model categories
+│   └── db.py                # MongoDB connection (users, saved conversations)
+├── my-react-app/        # React/Vite frontend (chat UI, sign-in, Model Insights & Data Sources pages)
+├── notebooks/           # Data cleaning, EDA, feature selection, and model training notebooks
+├── dataset/             # Raw + cleaned datasets, derived lookup tables, train/val/test splits (Git LFS)
+├── model/               # Trained LightGBM model files (low/median/high quantile models)
+└── requirements.txt      # Backend Python dependencies
+```
 
 ---
 
